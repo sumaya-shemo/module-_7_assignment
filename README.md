@@ -33,7 +33,7 @@ Admin ──SSH 22 (My IP only)──► Bastion ──SSH 22──► any priva
 Private instances ──outbound only──► NAT Gateway ──► Internet Gateway
 ```
 **Architecture diagram**
-```
+```mermaid
 flowchart TB
     user(["User / Browser"])
     admin(["Admin laptop"])
