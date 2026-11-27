@@ -211,7 +211,7 @@ INSERT INTO tasks (title, is_done) VALUES
 
 Launch `bastion` (t3.micro, Amazon Linux 2023) in a public subnet with an Elastic IP and `sg-bastion`. Private instances are launched **without** a public IP, using the same key pair.
 
-On your laptop, `~/.ssh/config`:
+On my laptop, `~/.ssh/config`:
 
 ```
 Host bastion
