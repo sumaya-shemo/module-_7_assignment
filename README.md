@@ -128,16 +128,16 @@ I chose nginx because it behaves like an ALB for this app (HTTP-aware, path rout
 
 1. Create VPC `todo-vpc` (`10.0.0.0/16`).
 
-![VPC](/Screenshot/vpc.png)
+![VPC](docs/Screenshot/vpc.png)
 
 2. Create 8 subnets (names and CIDRs in the table above): 2 public, 2 private-web, 2 private-app, 2 private-db. 
 
-![Subnet](/Screenshot/subnet.png)
+![Subnet](docs/Screenshot/subnet.png)
 
 3. Create an Internet Gateway and attach it to the VPC.
 4. Allocate an Elastic IP and create a NAT Gateway in the **public** subnet of AZ-a. 
 
-![Nat-gateway](/Screenshot/todo-nat.png)
+![Nat-gateway](docs/Screenshot/todo-nat.png)
 
 
 
@@ -151,7 +151,7 @@ I chose nginx because it behaves like an ALB for this app (HTTP-aware, path rout
 
 The NAT is only for outbound package installs and updates. Nothing on the internet can start a connection to a private host.
 
-![Route Tables](/Screenshot/route-table.png)
+![Route Tables](docs/Screenshot/route-table.png)
 
 
 ### 4.3 Security groups 
@@ -171,7 +171,7 @@ Each rule references another security group instead of an IP range, so only the 
 
 Outbound can stay default (allow all) for app tiers, since they only reach the internet through NAT. `sg-db` needs no outbound internet.
 
-![Security groups](/Screenshot/security_group.png)
+![Security groups](docs/Screenshot/security_group.png)
 
 -----------------
 
@@ -203,7 +203,7 @@ INSERT INTO tasks (title, is_done) VALUES
   ('Deploy the Express API', 0),
   ('Test the load balancer', 0);
 ```
-![RDS MySQL](/Screenshot/rds.png)
+![RDS MySQL](docs/Screenshot/rds.png)
 
 -------------------------
 
