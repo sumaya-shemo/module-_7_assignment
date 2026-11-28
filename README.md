@@ -223,7 +223,7 @@ working when instances are replaced or their private IPs change.
 ```mermaid
 flowchart TB
      subgraph AWS["AWS CLOUD"]
-        subgraph VPC["VPC: shopnest-vpc | 10.0.0.0/16"]
+        subgraph VPC["VPC: todo-vpc | 10.0.0.0/16"]
 
             IGW["Internet Gateway (IGW)"]
 
