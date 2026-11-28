@@ -732,12 +732,30 @@ Test each hop, working outward from the database:
 - **Multi-AZ layout** for every tier, so a single AZ failure does not take the app down.
 - **Recommended next steps:** HTTPS with an ACM/Let's Encrypt certificate, VPC Flow Logs, CloudWatch alarms, `fail2ban` on the bastion, encrypted EBS and RDS storage, IMDSv2 required on all instances.
 
-## 12. Known limitations of this design (good material for Part C)
+____________________________________________________________________________________________________________________________________________________________________________________________________
 
-- **`lb-nginx` is a single point of failure.** Mitigation: run two nginx nodes in both AZs with keepalived and an Elastic IP failover, or replace it with an ALB.
-- **NAT Gateway in one AZ** is also a single point of failure for outbound traffic; production would use one per AZ.
-- **Passive health checks only:** nginx notices a bad backend only when a real request fails.
-- **Manual patching and scaling:** no Auto Scaling; each server is maintained by hand (an AMI plus Launch Template would help).
+# Part C: Comparison and Reflection
 
----
+## C1. Basic (Class 1) vs production-ready (Class 2)
+
+| | Basic | Production-ready |
+|---|---|---|
+| **Security** | Frontend instance is directly exposed to the internet; backend and DB are protected. | Only the load balancer and bastion are exposed. Frontend, backend and DB are all private. Much smaller attack surface. |
+| **Scalability** | Scaling means launching more public instances and managing their addresses by hand. | Add more instances behind the load balancer (and later an Auto Scaling group); clients still use one address. |
+| **Availability** | One frontend means one point of failure. Everything in a single AZ. | Load balancer health checks route around failed instances; resources spread across 2 AZs. |
+| **Cost** | Cheaper: one NAT, no load balancer. | More expensive: load balancer, extra instances, bastion, plus the NAT Gateway (which bills hourly and per GB). |
+
+The production setup costs more, and each extra component also adds something to configure and maintain. In exchange I get better security, uptime and room to grow.
+
+##  Which one I would pick for a real application
+
+I would pick the **production-ready** architecture. Any app holding real users' data needs the smaller attack surface, and the ability to lose an instance without an outage matters as soon as people depend on the app. I would also swap the self-managed nginx for a managed ALB, since it removes a server I would otherwise have to patch and keep alive, and I would put the backend and RDS in Multi-AZ. The basic setup is fine for learning, demos and low-risk prototypes where cost matters most.
+
+## Challenges I faced or could face
+
+- **Locked out of private servers.** With no public IPs, I can't SSH in directly. The fix is the bastion host (or SSM Session Manager), and checking that SG rules allow SSH from the bastion's SG.
+- **Private instance can't install packages.** Usually a missing route to the NAT Gateway, or the NAT placed in a private subnet by mistake. I would check the private route table's `0.0.0.0/0` target first, then confirm the NAT is in a public subnet with an Elastic IP.
+- **Targets showing "unhealthy".** Typically a wrong health check path/port or a security group that doesn't let the load balancer reach the instance. I'd compare the health check settings against what the app returns using `curl` from inside the VPC, then fix the SG.
+- **Backend can't connect to RDS.** Usually the DB security group not referencing the backend SG, or a wrong endpoint or credentials. I'd test with the `mysql` client from the backend and read the error.
+- **Surprise bills.** NAT Gateways, load balancers and RDS all charge while they exist. I'd set a billing alert and tear everything down after taking screenshots.
 
