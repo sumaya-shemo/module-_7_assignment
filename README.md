@@ -68,9 +68,8 @@ Internet Gateway, so nothing on the internet can start a connection to
 it. Resources in a private subnet can still make outbound requests
 through a NAT Gateway.
 
-### How I decided where each tier goes I asked one question per
-tier: does this component need to be reached directly by users on the
-internet?
+### How I decided where each tier goes 
+I asked one question per tier: does this component need to be reached directly by users on the internet?
 
 -   **Frontend → public subnet.** This is the only tier users need to
     reach. In the basic setup, the browser connects to it directly over
