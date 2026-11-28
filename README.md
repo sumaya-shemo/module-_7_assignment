@@ -183,19 +183,21 @@ layer.
 
 This is the only tier that faces the internet.
 
-  ------------------------------------------------------------------------------------
-  **Direction**   **Port**   **Source**   **Why**
-  --------------- ---------- ------------ --------------------------------------------
-  Inbound         80 (HTTP)  0.0.0.0/0    Public web traffic
+**Frontend (web tier): todo-web-sg**
 
-  Inbound         443        0.0.0.0/0    Public web traffic, if TLS is set up
+This is the only tier that faces the internet.
+
+  |**Direction**|   **Port**   |**Source**   |**Why**|
+  | :---        | :---:        | ---:        | ---:
+  |Inbound       |  80 (HTTP)  |0.0.0.0/0    |Public web traffic
+
+  |Inbound       |443          | 0.0.0.0/0   |Public web traffic, if TLS is set up
                   (HTTPS)                 
 
-  Inbound         22 (SSH)   My IP only   Admin access, never open to the world
+  |Inbound       |22 (SSH)     |My IP only   |Admin access, never open to the world
 
-  Outbound        All        0.0.0.0/0    Default, so the instance can reach the API
-                                          and install updates
-  ------------------------------------------------------------------------------------
+  |Outbound      | All         | 0.0.0.0/0   |Default, so the instance can reach the API
+                                              and install updates
 
 **Backend (app tier): todo-app-sg**
 
