@@ -219,6 +219,61 @@ database only trusts the one security group that actually needs it. And
 because the rules point at security groups rather than IPs, they keep
 working when instances are replaced or their private IPs change.
 
+## AWS Basic 3-Tier Architecture
+```marmaid
+flowchart TB
+     subgraph AWS["AWS CLOUD"]
+        subgraph VPC["VPC: shopnest-vpc | 10.0.0.0/16"]
+
+            IGW["Internet Gateway (IGW)"]
+
+            subgraph PUBLIC["Public Subnet | 10.0.1.0/24"]
+                PUB_RT["Public Route Table<br/>10.0.0.0/16 → Local<br/>0.0.0.0/0 → IGW"]
+                FRONT_SG["Frontend Security Group<br/>HTTP 80 / HTTPS 443"]
+                FRONT["Frontend EC2<br/>Ubuntu + Nginx<br/>React Application"]
+                NAT["NAT Gateway<br/>Elastic IP"]
+            end
+
+            subgraph PRIVATE_APP["Private Application Subnet | 10.0.2.0/24"]
+                APP_RT["Private Route Table<br/>10.0.0.0/16 → Local<br/>0.0.0.0/0 → NAT"]
+                BACK_SG["Backend Security Group<br/>Allow TCP 3000<br/>Source: Frontend SG"]
+                BACK["Backend EC2<br/>Node.js + Express<br/>API Port 3000"]
+            end
+
+            subgraph PRIVATE_DB["Private Database Subnet | 10.0.3.0/24"]
+                DB_RT["Database Route Table<br/>10.0.0.0/16 → Local"]
+                DB_SG["Database Security Group<br/>Allow TCP 3306<br/>Source: Backend SG"]
+                RDS[("AWS RDS<br/>MySQL Database<br/>Port 3306")]
+            end
+        end
+    end
+
+    INTERNET <-->|"HTTP / HTTPS"| IGW
+    IGW <-->|"Internet traffic"| FRONT
+    PUB_RT -.-> FRONT
+    FRONT_SG -.-> FRONT
+
+    FRONT -->|"API Request :3000"| BACK
+    APP_RT -.-> BACK
+    BACK_SG -.-> BACK
+
+    BACK -->|"SQL Query :3306"| RDS
+    DB_RT -.-> RDS
+    DB_SG -.-> RDS
+
+    BACK -.->|"Outbound internet requests"| NAT
+    NAT -->|"Public subnet route"| IGW
+
+    classDef public fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef private fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef database fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef network fill:#fef3c7,stroke:#d97706,color:#78350f
+
+    class FRONT,FRONT_SG public
+    class BACK,BACK_SG private
+    class RDS,DB_SG database
+    class IGW,NAT,PUB_RT,APP_RT,DB_RT network
+```
 
 _______________________________________________________________________________________________________________
 # Part B: Production-Ready, Fully Private 3-Tier To-Do App (Express.js)
