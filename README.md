@@ -187,51 +187,34 @@ This is the only tier that faces the internet.
 
 This is the only tier that faces the internet.
 
-  |**Direction**|   **Port**   |**Source**   |**Why**|
-  | :---        | :---:        | ---:        | ---:  |
-  |Inbound       |  80 (HTTP)  |0.0.0.0/0    |Public web traffic|
-
-  |Inbound       |443 (HTTPS)  | 0.0.0.0/0   |Public web traffic, if TLS is set up|
-                                  
-
-  |Inbound       |22 (SSH)     |My IP only   |Admin access, never open to the world|
-
-  |Outbound      | All         | 0.0.0.0/0   |Default, so the instance can reach the API
-                                              and install updates |
+| **Direction** | **Port** | **Protocol** | **Source / Destination** | **Purpose** |
+|:--------------|:--------:|:------------:|:------------------------:|:-----------|
+| Inbound | 80 | HTTP | `0.0.0.0/0` | Allow public HTTP web traffic |
+| Inbound | 443 | HTTPS | `0.0.0.0/0` | Allow secure HTTPS traffic (when TLS is configured) |
+| Inbound | 22 | SSH | `My IP/32` | Allow SSH administration from your IP address only |
+| Outbound | All | All | `0.0.0.0/0` | Allow outbound connections for API access, package installation, and system updates |
 
 **Backend (app tier): todo-app-sg**
 
 The Node.js API lives here. It can\'t be reached from the internet at
 all.
 
-  -------------------------------------------------------------------------------
-  **Direction**   **Port**   **Source**    **Why**
-  --------------- ---------- ------------- --------------------------------------
-  Inbound         3000 (API) todo-web-sg   Only the web tier can call the API
-
-  Inbound         22 (SSH)   todo-web-sg   Admin access hops through the web tier
-
-  Outbound        3306       todo-db-sg    Talking to the database
-
-  Outbound        443        0.0.0.0/0     Package installs through the NAT
-                                           gateway
-  -------------------------------------------------------------------------------
+| Direction | Port | Source / Destination | Purpose |
+|-----------|------|----------------------|---------|
+| Inbound | 3000 (API) | `todo-web-sg` | Allow API access only from the web tier. |
+| Inbound | 22 (SSH) | `todo-web-sg` | Allow administrative SSH access through the web tier. |
+| Outbound | 3306 (MySQL) | `todo-db-sg` | Allow communication with the database tier. |
+| Outbound | 443 (HTTPS) | `0.0.0.0/0` | Allow secure outbound internet access for package installations through the NAT Gateway. |
 
 **Database tier: todo-db-sg**
 
 MySQL is the most locked-down tier.
+| Direction | Port | Source / Destination | Purpose |
+|-----------|------|----------------------|---------|
+| Inbound | 3306 (MySQL) | `todo-app-sg` | Allows only the Todo App API security group to connect to the database. |
+| Outbound | None required | N/A | The database does not initiate outbound connections. |
 
-  -------------------------------------------------------------------------------
-  **Direction**   **Port**       **Source**    **Why**
-  --------------- -------------- ------------- ----------------------------------
-  Inbound         3306 (MySQL)   todo-app-sg   Only the API can query the
-                                               database
-
-  Outbound        None needed    n/a           The database never starts
-                                               connections
-  -------------------------------------------------------------------------------
-
-**Why it\'s set up this way**
+**Why it's set up this way**
 
 Anyone on the internet can only reach the frontend. A compromised web
 server can talk to the API but can\'t touch the database directly. The
