@@ -190,7 +190,7 @@ This is the only tier that faces the internet.
   |**Direction**|   **Port**   |**Source**   |**Why**|
   | :---        | :---:        | ---:        | ---:  |
   |Inbound       |  80 (HTTP)  |0.0.0.0/0    |Public web traffic
-
+  | :---        | :---:        | ---:        | ---:  |
   |Inbound       |443          | 0.0.0.0/0   |Public web traffic, if TLS is set up
                   (HTTPS)                 
 
