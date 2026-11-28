@@ -220,7 +220,7 @@ because the rules point at security groups rather than IPs, they keep
 working when instances are replaced or their private IPs change.
 
 ## AWS Basic 3-Tier Architecture
-```marmaid
+```mermaid
 flowchart TB
      subgraph AWS["AWS CLOUD"]
         subgraph VPC["VPC: shopnest-vpc | 10.0.0.0/16"]
