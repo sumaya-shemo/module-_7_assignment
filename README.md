@@ -31,7 +31,7 @@ because the three-tier design depends on network controls the default
 VPC doesn\'t give that. A custom VPC is how turn \"three tiers\" from a
 code structure into three actually separated, protected network layers.
 
-**Think of it like a building:**
+#### Think of it like a building:
 
 The default VPC is an open-plan room where everything sits together and
 has an easy path to the outside. A three-tier app needs separate rooms
@@ -44,7 +44,7 @@ In Part A, I created a custom VPC named todo-vpc with CIDR block
 network. I separated frontend, backend and database resources into
 different subnets to manage internet access and improve security.
 
-**CIDR block 10.0.0.0/16 for why: **
+#### CIDR block 10.0.0.0/16 for why:
 
 10.0.0.0/16 is a popular default for a VPC or virtual network for a few
 practical reasons. It's a private address range. These addresses aren\'t
@@ -68,7 +68,7 @@ Internet Gateway, so nothing on the internet can start a connection to
 it. Resources in a private subnet can still make outbound requests
 through a NAT Gateway.
 
-**How I decided where each tier goes** I asked one question per
+###### How I decided where each tier goes I asked one question per
 tier: does this component need to be reached directly by users on the
 internet?
 
@@ -108,8 +108,7 @@ The public subnet is connected to the Internet Gateway through its route
 table. The frontend EC2 instance has a public IPv4 address so users can
 access the website.
 
-## Explanation: For Module 4 backend was deployed in the private
-subnet**
+## Explanation: For Module 4 backend was deployed in the private subnet
 
 The backend shouldn\'t be reachable from the internet. In a private
 subnet it has no public IP and no direct inbound route, so only the
@@ -126,8 +125,7 @@ frontend. It does not have a public IP address.
 The backend Security Group allows TCP port 3000 only from the frontend
 Security Group.
 
-## Explanation: The database (AWS RDS) was deployed in the private
-subnet**
+## Explanation: The database (AWS RDS) was deployed in the private subnet
 
 The RDS instance is launched into a **DB subnet group** made up of
 private subnets, which have no route to an internet gateway. Public
@@ -144,7 +142,7 @@ traffic on port 3306 only from the backend Security Group.
 
 This prevents direct internet access to sensitive application data.
 
-## Explanation: NAT Gateway**
+## Explanation: NAT Gateway
 
 A NAT Gateway lets resources in a private subnet reach the internet
 **outbound** without being reachable from the internet **inbound**.
