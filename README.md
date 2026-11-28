@@ -1,3 +1,244 @@
+# Part A: Basic AWS 3-Tier VPC Architecture
+
+## What an AWS VPC
+
+An AWS VPC (Virtual Private Cloud) is my own logically isolated virtual
+network inside AWS. Think of it as a private data center in the cloud,
+where I can decide the IP address range, how the network is divided up,
+and what can talk to what.
+
+Core building blocks of VPC:
+
+  * CIDR block
+
+  * Subnets
+ 
+  * Route tables
+
+  * Internet Gateway (IGW)
+
+  * NAT Gateway
+
+  * Security groups
+
+  * Network ACLs
+
+## Why a Custom VPC is needed for three-tier application, **explain below:**
+
+A default VPC will technically run a three-tier app, but it\'s built for
+quick experiments, not for separating tiers. A custom VPC is needed
+because the three-tier design depends on network controls the default
+VPC doesn\'t give that. A custom VPC is how turn \"three tiers\" from a
+code structure into three actually separated, protected network layers.
+
+**Think of it like a building:**
+
+The default VPC is an open-plan room where everything sits together and
+has an easy path to the outside. A three-tier app needs separate rooms
+with locked doors: a lobby for visitors (web tier), an office behind it
+(app tier), and a vault at the back (database tier). A custom VPC build
+those rooms.
+
+In Part A, I created a custom VPC named todo-vpc with CIDR block
+10.0.0.0/16, because I wanted complete control over my application\'s
+network. I separated frontend, backend and database resources into
+different subnets to manage internet access and improve security.
+
+**CIDR block 10.0.0.0/16 for why: **
+
+10.0.0.0/16 is a popular default for a VPC or virtual network for a few
+practical reasons. It's a private address range. These addresses aren\'t
+routable on the public internet, so it can\'t clash with a real public
+IP.
+
+The /16 size is a good middle ground. CIDR prefix /16 gives 65,536
+addresses (2\^16). It gives us large enough to split into many subnets
+(for example, 256 subnets of /24, each with 256 addresses) across
+multiple availability zones and tiers (public, private, database). It\'s
+easy to read and subnetting.
+
+## Public vs. private subnets, and where each tier went
+
+A subnet is a slice of the VPC\'s IP range that lives in one
+Availability Zone. What makes it \"public\" or \"private\" is its route
+table, not its name. A public subnet has a route sending 0.0.0.0/0 to
+the Internet Gateway, so resources there can be reached from the
+internet if they have a public IP. A private subnet has no route to the
+Internet Gateway, so nothing on the internet can start a connection to
+it. Resources in a private subnet can still make outbound requests
+through a NAT Gateway.
+
+**How I decided where each tier goes** I asked one question per
+tier: does this component need to be reached directly by users on the
+internet?
+
+-   **Frontend → public subnet.** This is the only tier users need to
+    reach. In the basic setup, the browser connects to it directly over
+    HTTP/HTTPS, so it needs a public IP and a route to the Internet
+    Gateway.
+
+-   **Backend → private subnet.** The API only needs to talk to the
+    frontend and the database. Users never call it directly, so exposing
+    it would add risk for no benefit. Its security group only accepts
+    traffic from the frontend\'s security group.
+
+-   **Database → private subnet.** The database holds the data, so it is
+    the most sensitive tier. It sits in the most restricted subnet, with
+    public access turned off, and accepts connections only from the
+    backend's security group. So I created a second private subnet for
+    it.
+
+## Explanation: For Module 4, the frontend was deployed in the public subnet
+
+The VPC CIDR (10.0.0.0/16) is the entire private address pool: 65,536
+IPs, from 10.0.0.0 to 10.0.255.255.
+
+A subnet is a smaller slice of that pool, and it must fall inside the
+VPC range. 10.0.1.0/24 is one slice of 256 addresses (AWS reserves 5, so
+251 are usable).A /24 is a convention, not a rule. It keeps the
+numbering readable: the third octet identifies the subnet.
+
+"Public" has nothing to do with the IP range. A subnet is public only
+because its route table has a route like 0.0.0.0/0 → Internet Gateway.
+
+I deployed the frontend EC2 instance in the public subnet (10.0.1.0/24).
+The frontend uses Ubuntu and Nginx to serve the Todo application.
+
+The public subnet is connected to the Internet Gateway through its route
+table. The frontend EC2 instance has a public IPv4 address so users can
+access the website.
+
+## Explanation: For Module 4 backend was deployed in the private
+subnet**
+
+The backend shouldn\'t be reachable from the internet. In a private
+subnet it has no public IP and no direct inbound route, so only the
+web/load balancer tier can talk to it. That shrinks the attack surface
+and keeps app logic and database path protected. For outbound access
+(external APIs), it goes through a NAT gateway
+
+I deployed the backend EC2 instance in the private application subnet
+(10.0.2.0/24).
+
+The backend runs Node.js and Express and processes API requests from the
+frontend. It does not have a public IP address.
+
+The backend Security Group allows TCP port 3000 only from the frontend
+Security Group.
+
+## Explanation: The database (AWS RDS) was deployed in the private
+subnet**
+
+The RDS instance is launched into a **DB subnet group** made up of
+private subnets, which have no route to an internet gateway. Public
+accessibility is set to **No**, so it gets no public IP, and its
+security group allows inbound MySQL (3306) only from the app tier\'s
+security group, not from 0.0.0.0/0. The web tier reaches the API, and
+the API alone reaches the database, so traffic flows web → app → DB.
+
+I deployed Amazon RDS with MySQL in private database subnets
+(10.0.3.0/24).
+
+The database is not publicly accessible. Its Security Group allows MySQL
+traffic on port 3306 only from the backend Security Group.
+
+This prevents direct internet access to sensitive application data.
+
+## Explanation: NAT Gateway**
+
+A NAT Gateway lets resources in a private subnet reach the internet
+**outbound** without being reachable from the internet **inbound**.
+
+**Why it's needed:** Private subnet instances have no public
+IP and no route to an Internet Gateway, so they can\'t talk to the
+internet at all. The NAT Gateway sits in a public subnet, and the
+private subnet\'s route table sends internet-bound traffic (0.0.0.0/0)
+to it. It translates the private IP to its own Elastic IP on the way out
+and routes responses back.
+
+**What it lets private resources do:**
+
+ -- Download OS patches and package updates
+
+ -- Call external APIs and third-party services
+
+ -- Pull container images or code from public repos
+
+**What it doesn't allow:** the internet can't initiate
+connections to those resources, which keeps app and database tiers
+protected.
+
+I created a NAT Gateway in the public subnet. It allows private EC2
+instances to initiate outbound internet connections without exposing
+them directly to incoming internet connections.
+
+## Explanation: Security Groups
+
+I gave each tier its own security group and made each one reference the
+group in front of it instead of using IP ranges. That way a tier only
+accepts traffic from the tier directly above it, and nothing can skip a
+layer.
+
+**Frontend (web tier): todo-web-sg**
+
+This is the only tier that faces the internet.
+
+  ------------------------------------------------------------------------------------
+  **Direction**   **Port**   **Source**   **Why**
+  --------------- ---------- ------------ --------------------------------------------
+  Inbound         80 (HTTP)  0.0.0.0/0    Public web traffic
+
+  Inbound         443        0.0.0.0/0    Public web traffic, if TLS is set up
+                  (HTTPS)                 
+
+  Inbound         22 (SSH)   My IP only   Admin access, never open to the world
+
+  Outbound        All        0.0.0.0/0    Default, so the instance can reach the API
+                                          and install updates
+  ------------------------------------------------------------------------------------
+
+**Backend (app tier): todo-app-sg**
+
+The Node.js API lives here. It can\'t be reached from the internet at
+all.
+
+  -------------------------------------------------------------------------------
+  **Direction**   **Port**   **Source**    **Why**
+  --------------- ---------- ------------- --------------------------------------
+  Inbound         3000 (API) todo-web-sg   Only the web tier can call the API
+
+  Inbound         22 (SSH)   todo-web-sg   Admin access hops through the web tier
+
+  Outbound        3306       todo-db-sg    Talking to the database
+
+  Outbound        443        0.0.0.0/0     Package installs through the NAT
+                                           gateway
+  -------------------------------------------------------------------------------
+
+**Database tier: todo-db-sg**
+
+MySQL is the most locked-down tier.
+
+  -------------------------------------------------------------------------------
+  **Direction**   **Port**       **Source**    **Why**
+  --------------- -------------- ------------- ----------------------------------
+  Inbound         3306 (MySQL)   todo-app-sg   Only the API can query the
+                                               database
+
+  Outbound        None needed    n/a           The database never starts
+                                               connections
+  -------------------------------------------------------------------------------
+
+**Why it\'s set up this way**
+
+Anyone on the internet can only reach the frontend. A compromised web
+server can talk to the API but can\'t touch the database directly. The
+database only trusts the one security group that actually needs it. And
+because the rules point at security groups rather than IPs, they keep
+working when instances are replaced or their private IPs change.
+
+
+_______________________________________________________________________________________________________________
 # Part B: Production-Ready, Fully Private 3-Tier To-Do App (Express.js)
 
 ## 1. Architecture at a glance
